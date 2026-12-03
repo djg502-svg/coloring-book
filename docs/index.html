@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coloring Book</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#eef6ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Coloring">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+@font-face { font-family: "Baloo 2"; font-weight: 400 800; font-display: swap; src: url("fonts/baloo2-latin.woff2") format("woff2"); }
+/* A toy-shelf home screen of big picture cards, and one full-screen coloring page with a big color palette.
+   One bright look on purpose (a toddler toy), so no dark variant. */
+:root {
+  --bg: #eef6ff;
+  --bg-dot: #dcebff;
+  --ink: #3b2a4a;
+  --berry: #ff5d8f;
+  --sky: #6fc2ff;
+  --card: #ffffff;
+  --shadow: rgba(60, 70, 120, 0.20);
+  --display: "Baloo 2", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--display);
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+button { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid var(--sky); outline-offset: 4px; }
+@keyframes popin { from { transform: scale(.6); opacity: 0; } }
+
+/* ---------- Home ---------- */
+.home {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background-image: radial-gradient(var(--bg-dot) 2.5px, transparent 3px);
+  background-size: 28px 28px;
+}
+.wrap { width: 100%; max-width: 1100px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { margin: 0; font-size: clamp(30px, 5vw, 46px); font-weight: 800; line-height: 1; letter-spacing: -0.01em; }
+h1 span:nth-child(1) { color: #8b4fc9; }
+h1 span:nth-child(2) { color: var(--berry); }
+.shelf { display: grid; gap: 12px; }
+.shelf h2 {
+  margin: 0; justify-self: start; font-size: 22px; font-weight: 800; letter-spacing: .02em;
+  padding: 2px 16px; border-radius: 999px; color: #fff; background: var(--tone);
+}
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 18px; }
+.card {
+  position: relative; padding: 0; border-radius: 24px; overflow: hidden;
+  aspect-ratio: 1; max-width: 100%; background: var(--card);
+  box-shadow: 0 7px 0 var(--shadow); transition: transform .12s, box-shadow .12s;
+  border: 5px solid var(--card);
+}
+.card:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--shadow); }
+.card img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 8px; box-sizing: border-box; pointer-events: none; }
+/* My pages: press-and-hold controls so a toddler can't add or remove by accident */
+.card-wrap { position: relative; display: grid; }
+.card.holding { transform: scale(.96); }
+.add-card { display: grid; place-items: center; align-content: center; gap: 4px; border: 5px dashed #ffb3cc; }
+.ring { width: 76px; height: 76px; }
+.ring .prog { stroke-dasharray: 239; stroke-dashoffset: 239; transition: stroke-dashoffset .15s; }
+.add-card.holding .ring .prog { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+.add-card .hint { font-size: 16px; font-weight: 600; opacity: .75; padding-inline: 8px; text-align: center; line-height: 1.1; }
+.pick, .del {
+  position: absolute; z-index: 2; display: none; place-items: center; border: 4px solid var(--card);
+  box-shadow: 0 5px 0 var(--shadow); font-family: var(--display); cursor: pointer;
+}
+.pick {
+  inset: 50% auto auto 50%; transform: translate(-50%, -50%); padding: 10px 22px; border-radius: 999px;
+  background: var(--berry); color: #fff; font-size: 21px; font-weight: 800; white-space: nowrap;
+}
+.card-wrap.open .pick { display: grid; animation: popin .3s cubic-bezier(.3,1.6,.5,1); }
+.card-wrap.open .add-card .ring, .card-wrap.open .add-card .hint { visibility: hidden; }
+.del { top: 10px; left: 10px; width: 62px; height: 62px; border-radius: 50%; background: #ff5d5d; padding: 0; }
+.del svg { width: 32px; height: 32px; }
+.card-wrap.editing .del { display: grid; animation: popin .3s cubic-bezier(.3,1.6,.5,1); }
+.card-wrap.editing .card img { opacity: .5; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.note { margin: 0; font-family: system-ui, sans-serif; font-size: 14px; opacity: .7; max-width: 65ch; }
+
+/* ---------- Coloring ---------- */
+.paint {
+  position: fixed; inset: 0; overflow: hidden; touch-action: none;
+  background: var(--bg);
+  background-image: radial-gradient(var(--bg-dot) 2.5px, transparent 3px);
+  background-size: 28px 28px;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
+}
+.tools { display: flex; flex-direction: column; gap: 16px; }
+.round-btn {
+  width: 72px; height: 72px; border-radius: 50%; border: 0; padding: 0;
+  background: var(--card); box-shadow: 0 5px 0 var(--shadow); display: grid; place-items: center;
+  transition: transform .12s, box-shadow .12s;
+}
+.round-btn:active, .round-btn.holding { transform: translateY(4px); box-shadow: 0 1px 0 var(--shadow); }
+.round-btn svg { width: 40px; height: 40px; }
+.round-btn:disabled { opacity: .4; }
+#restartBtn { margin-top: auto; position: relative; }
+#restartBtn .ring { position: absolute; inset: -6px; width: 84px; height: 84px; pointer-events: none; }
+#restartBtn.holding .ring .prog { stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; }
+.stage { min-width: 0; min-height: 0; display: grid; place-items: center; }
+#canvas {
+  display: block; background: #fff; border-radius: 18px; touch-action: none;
+  box-shadow: 0 8px 0 var(--shadow);
+}
+.palette {
+  display: grid; grid-template-columns: repeat(2, auto); grid-auto-rows: auto; gap: 10px;
+  align-content: center; overflow: auto; padding: 14px;
+}
+.swatch {
+  --s: clamp(46px, calc((100dvh - 120px) / 8 - 10px), 72px);
+  width: var(--s); height: var(--s); border-radius: 50%; padding: 0;
+  background: var(--c); border: 4px solid #fff; box-shadow: 0 4px 0 var(--shadow);
+  transition: transform .15s cubic-bezier(.3,1.6,.5,1);
+}
+.swatch.eraser { background: #fff; border: 4px dashed #b9b2c4; }
+.swatch[aria-pressed="true"] { transform: scale(1.18); box-shadow: 0 0 0 5px var(--ink), 0 6px 0 5px var(--shadow); }
+@media (orientation: portrait) {
+  .paint { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
+  .tools { flex-direction: row; }
+  #restartBtn { margin-top: 0; margin-left: auto; }
+  .palette { grid-template-columns: repeat(8, auto); justify-content: center; }
+  .swatch { --s: clamp(46px, calc((100vw - 60px) / 8 - 10px), 76px); }
+}
+.loading { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; font-weight: 800; opacity: .6; pointer-events: none; }
+</style>
+</head>
+<body>
+<main class="home" id="home">
+  <div class="wrap">
+    <h1><span>Coloring</span> <span>Book</span></h1>
+    <div id="shelves" class="wrap"></div>
+    <p class="note">Tap a picture to color it: pick a color, then tap a part of the picture to fill it. Grown-ups: press and hold the + card to add a coloring page from this iPad (a saved picture or a photo of a page); hold an added page to remove it. Added pages stay on this device. Pictures from openclipart.org (public domain).</p>
+    <input type="file" id="pageInput" class="visually-hidden" accept="image/*" multiple tabindex="-1">
+  </div>
+</main>
+
+<section class="paint" id="paint" hidden>
+  <div class="tools">
+    <button class="round-btn" id="homeBtn" aria-label="Back to the pictures">
+      <svg viewBox="0 0 48 48"><path d="M8 23 24 9l16 14" fill="none" stroke="#3b2a4a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13 21v17a2 2 0 0 0 2 2h7V30h4v10h7a2 2 0 0 0 2-2V21" fill="#ff5d8f"/></svg>
+    </button>
+    <button class="round-btn" id="undoBtn" aria-label="Undo">
+      <svg viewBox="0 0 48 48"><path d="M18 12 8 21l10 9" fill="none" stroke="#3b2a4a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 21h19a11 11 0 0 1 0 22h-6" fill="none" stroke="#3b2a4a" stroke-width="5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="round-btn" id="restartBtn" aria-label="Press and hold to start this picture over">
+      <svg class="ring" viewBox="0 0 84 84"><circle class="prog" cx="42" cy="42" r="38" fill="none" stroke="#ff5d8f" stroke-width="6" stroke-linecap="round" transform="rotate(-90 42 42)"/></svg>
+      <svg viewBox="0 0 48 48"><rect x="10" y="7" width="28" height="34" rx="4" fill="#fff" stroke="#3b2a4a" stroke-width="4"/><path d="M17 18h14M17 25h14M17 32h8" stroke="#c9c2d4" stroke-width="3.5" stroke-linecap="round"/><circle cx="36" cy="36" r="9" fill="#ff5d8f"/><path d="M32 36a4 4 0 1 0 1.3-3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M32.6 30.6v3h3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="canvas" width="10" height="10" aria-label="Coloring page"></canvas>
+    <div class="loading" id="loading" hidden>…</div>
+  </div>
+  <div class="palette" id="palette" role="group" aria-label="Colors"></div>
+</section>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const PAGES = [{"id": "340455", "shelf": "unicorns", "name": "Baby unicorn", "url": "pages/340455.png", "thumb": "thumbs/340455.png"}, {"id": "274644", "shelf": "unicorns", "name": "Sleepy unicorn", "url": "pages/274644.png", "thumb": "thumbs/274644.png"}, {"id": "313995", "shelf": "unicorns", "name": "Unicorn castle", "url": "pages/313995.png", "thumb": "thumbs/313995.png"}, {"id": "184659", "shelf": "unicorns", "name": "Round unicorn", "url": "pages/184659.png", "thumb": "thumbs/184659.png"}, {"id": "308229", "shelf": "unicorns", "name": "Unicorn head", "url": "pages/308229.png", "thumb": "thumbs/308229.png"}, {"id": "314474", "shelf": "unicorns", "name": "Happy unicorn", "url": "pages/314474.png", "thumb": "thumbs/314474.png"}, {"id": "184660", "shelf": "unicorns", "name": "Toy unicorn", "url": "pages/184660.png", "thumb": "thumbs/184660.png"}, {"id": "333795", "shelf": "unicorns", "name": "Unicorn and stars", "url": "pages/333795.png", "thumb": "thumbs/333795.png"}, {"id": "293841", "shelf": "unicorns", "name": "Pastel unicorn", "url": "pages/293841.png", "thumb": "thumbs/293841.png"}, {"id": "273480", "shelf": "unicorns", "name": "Flying unicorn", "url": "pages/273480.png", "thumb": "thumbs/273480.png"}, {"id": "271511", "shelf": "unicorns", "name": "Prancing unicorn", "url": "pages/271511.png", "thumb": "thumbs/271511.png"}, {"id": "312536", "shelf": "unicorns", "name": "Running unicorn", "url": "pages/312536.png", "thumb": "thumbs/312536.png"}, {"id": "314003", "shelf": "sea", "name": "Mermaid and dolphins", "url": "pages/314003.png", "thumb": "thumbs/314003.png"}, {"id": "312542", "shelf": "sea", "name": "Big-eyed mermaid", "url": "pages/312542.png", "thumb": "thumbs/312542.png"}, {"id": "253291", "shelf": "sea", "name": "Mermaid with a shell", "url": "pages/253291.png", "thumb": "thumbs/253291.png"}, {"id": "335176", "shelf": "sea", "name": "Mermaid on a rock", "url": "pages/335176.png", "thumb": "thumbs/335176.png"}, {"id": "172847", "shelf": "sea", "name": "Mermaid", "url": "pages/172847.png", "thumb": "thumbs/172847.png"}, {"id": "348494", "shelf": "sea", "name": "Mermaid waving", "url": "pages/348494.png", "thumb": "thumbs/348494.png"}, {"id": "263077", "shelf": "sea", "name": "Clownfish", "url": "pages/263077.png", "thumb": "thumbs/263077.png"}, {"id": "263093", "shelf": "sea", "name": "Puffer fish", "url": "pages/263093.png", "thumb": "thumbs/263093.png"}, {"id": "137083", "shelf": "sea", "name": "Seahorse", "url": "pages/137083.png", "thumb": "thumbs/137083.png"}, {"id": "260885", "shelf": "sea", "name": "Sleepy fish", "url": "pages/260885.png", "thumb": "thumbs/260885.png"}, {"id": "277787", "shelf": "sea", "name": "Round fish", "url": "pages/277787.png", "thumb": "thumbs/277787.png"}, {"id": "256579", "shelf": "sea", "name": "Silly fish", "url": "pages/256579.png", "thumb": "thumbs/256579.png"}, {"id": "263088", "shelf": "sea", "name": "Striped fish", "url": "pages/263088.png", "thumb": "thumbs/263088.png"}, {"id": "67015", "shelf": "sea", "name": "Sand castle", "url": "pages/67015.png", "thumb": "thumbs/67015.png"}, {"id": "288270", "shelf": "halloween", "name": "Little witch", "url": "pages/288270.png", "thumb": "thumbs/288270.png"}, {"id": "187791", "shelf": "halloween", "name": "Jack-o'-lantern", "url": "pages/187791.png", "thumb": "thumbs/187791.png"}, {"id": "308219", "shelf": "halloween", "name": "Boo ghost", "url": "pages/308219.png", "thumb": "thumbs/308219.png"}, {"id": "316383", "shelf": "halloween", "name": "Mummy", "url": "pages/316383.png", "thumb": "thumbs/316383.png"}, {"id": "328710", "shelf": "halloween", "name": "Witch on a broom", "url": "pages/328710.png", "thumb": "thumbs/328710.png"}, {"id": "257287", "shelf": "halloween", "name": "Bat", "url": "pages/257287.png", "thumb": "thumbs/257287.png"}, {"id": "323114", "shelf": "halloween", "name": "Monster", "url": "pages/323114.png", "thumb": "thumbs/323114.png"}, {"id": "323110", "shelf": "halloween", "name": "Vampire", "url": "pages/323110.png", "thumb": "thumbs/323110.png"}, {"id": "17709", "shelf": "halloween", "name": "Witch's cottage", "url": "pages/17709.png", "thumb": "thumbs/17709.png"}, {"id": "334013", "shelf": "halloween", "name": "Pumpkin face", "url": "pages/334013.png", "thumb": "thumbs/334013.png"}, {"id": "288040", "shelf": "halloween", "name": "Trick-or-treater", "url": "pages/288040.png", "thumb": "thumbs/288040.png"}, {"id": "201497", "shelf": "halloween", "name": "Silly skull", "url": "pages/201497.png", "thumb": "thumbs/201497.png"}, {"id": "229920", "shelf": "halloween", "name": "Ghost", "url": "pages/229920.png", "thumb": "thumbs/229920.png"}, {"id": "23697", "shelf": "halloween", "name": "Blob monster", "url": "pages/23697.png", "thumb": "thumbs/23697.png"}, {"id": "23698", "shelf": "halloween", "name": "Ghost bat", "url": "pages/23698.png", "thumb": "thumbs/23698.png"}, {"id": "331858", "shelf": "halloween", "name": "Flying bat", "url": "pages/331858.png", "thumb": "thumbs/331858.png"}, {"id": "353907", "shelf": "halloween", "name": "Spider", "url": "pages/353907.png", "thumb": "thumbs/353907.png"}, {"id": "307274", "shelf": "halloween", "name": "Spider web", "url": "pages/307274.png", "thumb": "thumbs/307274.png"}, {"id": "337582", "shelf": "halloween", "name": "Dancing skeletons", "url": "pages/337582.png", "thumb": "thumbs/337582.png"}];
+const SHELVES = [{"key": "unicorns", "title": "Unicorns"}, {"key": "sea", "title": "Mermaids & sea"}, {"key": "halloween", "title": "Halloween"}];
+const SHELF_TONES = { unicorns: "#b06ce0", sea: "#2ea7c9", halloween: "#f28c28" };
+// 15 colors, then white to rub a color back out.
+const PALETTE = [
+  ["Red", "#e53935"], ["Orange", "#fb8c00"], ["Yellow", "#ffd60a"], ["Light green", "#9bd85a"], ["Green", "#2e9e4f"],
+  ["Aqua", "#2ec4d6"], ["Sky blue", "#7cc4ff"], ["Blue", "#2563eb"], ["Purple", "#8b4fc9"], ["Lavender", "#c9a7f5"],
+  ["Pink", "#ffa6c9"], ["Hot pink", "#ec4899"], ["Peach", "#f6c49b"], ["Brown", "#8b5a2b"], ["Black", "#262626"],
+  ["White", "#ffffff"],
+];
+const WHITE = PALETTE.length - 1;
+const RGB = PALETTE.map(([, h]) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("cb." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("cb." + k, JSON.stringify(v)); } catch (e) { } },
+  del(k) { try { localStorage.removeItem("cb." + k); } catch (e) { } },
+};
+const loadImg = (url) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+
+/* ================= My pages (kept in this browser's IndexedDB, never uploaded) ================= */
+let myPages = [];
+let dbp = null;
+function db() {
+  return dbp || (dbp = new Promise((res, rej) => {
+    const req = indexedDB.open("coloring-book", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("pages", { keyPath: "id" });
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  }));
+}
+async function pageStore(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const tx = d.transaction("pages", mode), r = fn(tx.objectStore("pages"));
+    tx.oncomplete = () => res(r && r.result);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+const toPage = (rec) => { const url = URL.createObjectURL(rec.blob); return { id: "mine-" + rec.id, mineId: rec.id, name: "My page", url, thumb: url }; };
+async function loadMyPages() {
+  try {
+    const recs = (await pageStore("readonly", s => s.getAll())) || [];
+    myPages = recs.sort((a, b) => b.added - a.added).map(toPage);
+  } catch (e) { myPages = []; }
+}
+// Turn any picture into black outlines on white: dark pixels become lines (thickened a
+// little to close small gaps), everything else becomes white so it can be filled.
+async function toLineArt(file) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(src), max = 1400, pad = 30;
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+    const c = document.createElement("canvas");
+    c.width = w + pad * 2; c.height = h + pad * 2;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(img, pad, pad, w, h);
+    const im = x.getImageData(0, 0, c.width, c.height), d = im.data, W = c.width, H = c.height;
+    const dark = new Uint8Array(W * H);
+    for (let p = 0; p < W * H; p++) dark[p] = (d[p * 4] * .3 + d[p * 4 + 1] * .59 + d[p * 4 + 2] * .11) < 150 ? 1 : 0;
+    for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+      const p = y * W + xx;
+      let on = dark[p];
+      if (!on) for (let dy = -1; dy <= 1 && !on; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const yy = y + dy, xs = xx + dx;
+        if (yy >= 0 && yy < H && xs >= 0 && xs < W && dark[yy * W + xs]) { on = 1; break; }
+      }
+      const v = on ? 0 : 255;
+      d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = v; d[p * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error("encode")), "image/png"));
+  } finally { URL.revokeObjectURL(src); }
+}
+async function addPages(files) {
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { }
+  for (const file of files) {
+    try {
+      const rec = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), added: Date.now(), blob: await toLineArt(file) };
+      try { await pageStore("readwrite", s => s.put(rec)); } catch (e) { /* storage unavailable: keep it for this session only */ }
+      myPages.unshift(toPage(rec));
+    } catch (e) { /* skip files that aren't readable images */ }
+  }
+  renderShelves();
+}
+async function removePage(mineId) {
+  const a = myPages.find(p => p.mineId === mineId); if (!a) return;
+  try { await pageStore("readwrite", s => s.delete(mineId)); } catch (e) { }
+  myPages = myPages.filter(p => p !== a);
+  URL.revokeObjectURL(a.url);
+  store.del("colors." + a.id);
+  renderShelves();
+}
+
+// Press-and-hold: a quick tap does onTap; holding about a second does onHold.
+const HOLD_MS = 1000;
+function holdable(el, { onTap, onHold }) {
+  let t = 0, active = false, armed = false, sx = 0, sy = 0;
+  const reset = () => { clearTimeout(t); active = armed = false; el.classList.remove("holding"); };
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button) return;
+    active = true; armed = false; sx = e.clientX; sy = e.clientY; el.classList.add("holding");
+    t = setTimeout(() => { armed = true; el.classList.remove("holding"); onHold(); }, HOLD_MS);
+  });
+  el.addEventListener("pointermove", (e) => { if (active && Math.hypot(e.clientX - sx, e.clientY - sy) > 14) reset(); });
+  el.addEventListener("pointerup", () => { if (!active) return; const held = armed; reset(); if (!held && onTap) onTap(); });
+  el.addEventListener("pointercancel", reset);
+  el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !armed) reset(); });
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); (onHold || onTap)(); } });
+}
+
+/* ================= Home ================= */
+const TRASH_SVG = `<svg viewBox="0 0 48 48"><path d="M12 15h24l-2 25a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="#fff"/><path d="M8 13h32M19 13V8h10v5" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+const ADD_CARD = `<div class="card-wrap" id="addWrap">
+  <button class="card add-card" id="addCard" aria-label="Press and hold to add a coloring page">
+    <svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="#ffe0ea" stroke-width="7"/><circle class="prog" cx="42" cy="42" r="38" fill="none" stroke="#ff5d8f" stroke-width="7" stroke-linecap="round" transform="rotate(-90 42 42)"/><path d="M42 27v30M27 42h30" stroke="#ff5d8f" stroke-width="7" stroke-linecap="round"/></svg>
+    <span class="hint">Hold to add a page</span>
+  </button>
+  <label class="pick" for="pageInput">Choose picture</label>
+</div>`;
+const card = (p) => `<button class="card" data-id="${p.id}" aria-label="${p.name}"><img src="${p.thumb}" alt="" draggable="false" loading="lazy"></button>`;
+let pickTimer = 0;
+function renderShelves() {
+  const mine = `<section class="shelf" style="--tone:var(--berry)"><h2>My pages</h2><div class="cards">${ADD_CARD}${myPages.map(p =>
+    `<div class="card-wrap"><button class="card mine" data-id="${p.id}" aria-label="My page. Press and hold to remove."><img src="${p.thumb}" alt="" draggable="false"></button><button class="del" data-mine="${p.mineId}" aria-label="Remove this page">${TRASH_SVG}</button></div>`).join("")}</div></section>`;
+  $("#shelves").innerHTML = mine + SHELVES.map(s => `<section class="shelf" style="--tone:${SHELF_TONES[s.key] || "#6f5bd6"}"><h2>${s.title}</h2><div class="cards">${PAGES.filter(p => p.shelf === s.key).map(card).join("")}</div></section>`).join("");
+  // Hold the + card, then tap "Choose picture" (a plain tap on a file label is what iPadOS trusts to open Photos).
+  holdable($("#addCard"), { onHold: () => { const w = $("#addWrap"); w.classList.add("open"); clearTimeout(pickTimer); pickTimer = setTimeout(() => w.classList.remove("open"), 8000); } });
+  document.querySelectorAll(".card.mine").forEach(el => holdable(el, {
+    onTap: () => openPage(el.dataset.id),
+    onHold: () => el.parentElement.classList.add("editing"),
+  }));
+}
+$("#shelves").addEventListener("click", (e) => {
+  const del = e.target.closest(".del");
+  if (del) { removePage(del.dataset.mine); return; }
+  const b = e.target.closest(".card");
+  if (!b || b.classList.contains("mine") || b.classList.contains("add-card")) return;
+  openPage(b.dataset.id);
+});
+// Tapping anywhere else closes the My pages controls.
+document.addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".del, .pick, .card-wrap.editing .card")) return;
+  document.querySelectorAll(".card-wrap.editing").forEach(w => w.classList.remove("editing"));
+  const w = $("#addWrap"); if (w && !e.target.closest("#addWrap")) w.classList.remove("open");
+});
+$("#pageInput").addEventListener("change", (e) => {
+  const files = [...e.target.files]; e.target.value = "";
+  const w = $("#addWrap"); if (w) w.classList.remove("open");
+  if (files.length) addPages(files);
+});
+
+/* ================= Coloring ================= */
+// The page is split once into fill areas: every connected patch of white pixels gets a number.
+// A tap colors the whole patch under the finger (or the nearest one, if the tap lands on a line).
+const canvas = $("#canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+let cur = null;      // { page, W, H, label, order, start, count, box, colors, out }
+let color = store.get("color", 0);
+let undo = [];
+let openToken = 0;
+
+function renderPalette() {
+  $("#palette").innerHTML = PALETTE.map(([name, hex], i) =>
+    `<button class="swatch${i === WHITE ? " eraser" : ""}" style="--c:${hex}" data-i="${i}" aria-label="${name}" aria-pressed="${i === color}"></button>`).join("");
+}
+$("#palette").addEventListener("pointerdown", (e) => {
+  const b = e.target.closest(".swatch"); if (!b) return;
+  color = +b.dataset.i; store.set("color", color);
+  document.querySelectorAll(".swatch").forEach(s => s.setAttribute("aria-pressed", String(+s.dataset.i === color)));
+});
+
+function analyse(img) {
+  const W = img.naturalWidth, H = img.naturalHeight, N = W * H;
+  canvas.width = W; canvas.height = H;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(img, 0, 0);
+  const out = ctx.getImageData(0, 0, W, H), d = out.data;
+  const line = new Uint8Array(N);
+  for (let p = 0; p < N; p++) {
+    const v = d[p * 4] * .3 + d[p * 4 + 1] * .59 + d[p * 4 + 2] * .11;
+    if (v < 128) { line[p] = 1; d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = 38; }
+    else { d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = 255; }
+    d[p * 4 + 3] = 255;
+  }
+  // Drawings often have small gaps where two lines almost meet, and one tap would leak through
+  // into the next part. So the areas are found on a copy with fattened lines (gaps up to about
+  // 2*R pixels closed), and then each area grows back out to the real lines.
+  const R = Math.max(2, Math.round(Math.max(W, H) / 280));
+  const wall = thicken(line, W, H, R);
+  const label = new Int32Array(N).fill(-1), queue = new Int32Array(N);
+  const MIN = Math.max(60, Math.round(N / 20000)); // specks smaller than this aren't worth tapping
+  let n = 0, qn = 0;
+  for (let s = 0; s < N; s++) {
+    if (wall[s] || label[s] !== -1) continue;
+    let a = qn, b = qn; label[s] = n; queue[b++] = s;
+    while (a < b) {
+      const p = queue[a++], x = p % W;
+      if (x > 0 && !wall[p - 1] && label[p - 1] === -1) { label[p - 1] = n; queue[b++] = p - 1; }
+      if (x < W - 1 && !wall[p + 1] && label[p + 1] === -1) { label[p + 1] = n; queue[b++] = p + 1; }
+      if (p >= W && !wall[p - W] && label[p - W] === -1) { label[p - W] = n; queue[b++] = p - W; }
+      if (p < N - W && !wall[p + W] && label[p + W] === -1) { label[p + W] = n; queue[b++] = p + W; }
+    }
+    if (b - qn < MIN) { for (let h = qn; h < b; h++) label[queue[h]] = -2; continue; }
+    n++; qn = b; // keep these pixels in the queue as seeds for growing back
+  }
+  // Grow every area outward, one ring at a time, over white pixels that the fat lines covered.
+  for (let a = 0, b = qn; a < b;) {
+    const p = queue[a++], x = p % W, id = label[p];
+    if (x > 0 && !line[p - 1] && label[p - 1] < 0) { label[p - 1] = id; queue[b++] = p - 1; }
+    if (x < W - 1 && !line[p + 1] && label[p + 1] < 0) { label[p + 1] = id; queue[b++] = p + 1; }
+    if (p >= W && !line[p - W] && label[p - W] < 0) { label[p - W] = id; queue[b++] = p - W; }
+    if (p < N - W && !line[p + W] && label[p + W] < 0) { label[p + W] = id; queue[b++] = p + W; }
+  }
+  // Thin parts the fat lines swallowed completely (a narrow stripe, say) become areas of their own.
+  const stack = new Int32Array(N);
+  for (let s = 0; s < N; s++) {
+    if (line[s] || label[s] !== -1) continue;
+    let top = 0, size = 0; label[s] = n; stack[top++] = s;
+    while (top) {
+      const p = stack[--top], x = p % W; size++;
+      if (x > 0 && !line[p - 1] && label[p - 1] === -1) { label[p - 1] = n; stack[top++] = p - 1; }
+      if (x < W - 1 && !line[p + 1] && label[p + 1] === -1) { label[p + 1] = n; stack[top++] = p + 1; }
+      if (p >= W && !line[p - W] && label[p - W] === -1) { label[p - W] = n; stack[top++] = p - W; }
+      if (p < N - W && !line[p + W] && label[p + W] === -1) { label[p + W] = n; stack[top++] = p + W; }
+    }
+    if (size >= 40) n++;
+    else { // too small to matter: mark it done without an area of its own
+      top = 0; label[s] = -3; stack[top++] = s;
+      while (top) {
+        const p = stack[--top], x = p % W;
+        for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p >= W ? p - W : -1, p < N - W ? p + W : -1])
+          if (q >= 0 && label[q] === n) { label[q] = -3; stack[top++] = q; }
+      }
+    }
+  }
+  // Group pixels by area (counting sort) so filling one area only touches its own pixels.
+  const count = new Array(n).fill(0), box = Array.from({ length: n }, () => [W, H, 0, 0]);
+  for (let p = 0; p < N; p++) {
+    const id = label[p]; if (id < 0) continue;
+    count[id]++;
+    const x = p % W, y = (p - x) / W, bx = box[id];
+    if (x < bx[0]) bx[0] = x; if (y < bx[1]) bx[1] = y; if (x > bx[2]) bx[2] = x; if (y > bx[3]) bx[3] = y;
+  }
+  const start = new Array(n); for (let i = 0, s = 0; i < n; i++) { start[i] = s; s += count[i]; }
+  const order = queue, fillAt = start.slice();
+  for (let p = 0; p < N; p++) { const id = label[p]; if (id >= 0) order[fillAt[id]++] = p; }
+  for (const bx of box) { bx[2] = bx[2] - bx[0] + 1; bx[3] = bx[3] - bx[1] + 1; }
+  return { W, H, label, order, start, count, box, out, colors: new Uint8Array(n).fill(WHITE) };
+}
+// Lines fattened by r pixels in every direction (a square max filter, rows then columns).
+function thicken(src, W, H, r) {
+  const tmp = new Uint8Array(W * H), dst = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const o = y * W; let run = 0;
+    for (let x = 0; x < W + r; x++) {
+      if (x < W && src[o + x]) run++;
+      if (x - 2 * r - 1 >= 0 && src[o + x - 2 * r - 1]) run--;
+      if (x - r >= 0 && x - r < W) tmp[o + x - r] = run > 0 ? 1 : 0;
+    }
+  }
+  for (let x = 0; x < W; x++) {
+    let run = 0;
+    for (let y = 0; y < H + r; y++) {
+      if (y < H && tmp[y * W + x]) run++;
+      if (y - 2 * r - 1 >= 0 && tmp[(y - 2 * r - 1) * W + x]) run--;
+      if (y - r >= 0 && y - r < H) dst[(y - r) * W + x] = run > 0 ? 1 : 0;
+    }
+  }
+  return dst;
+}
+
+function paint(id, ci, draw = true) {
+  const c = cur, [r, g, b] = RGB[ci], d = c.out.data;
+  c.colors[id] = ci;
+  for (let h = c.start[id], e = h + c.count[id]; h < e; h++) { const q = c.order[h] * 4; d[q] = r; d[q + 1] = g; d[q + 2] = b; }
+  if (draw) { const [x, y, w, hh] = c.box[id]; ctx.putImageData(c.out, 0, 0, x, y, w, hh); }
+}
+function save() {
+  if (!cur) return;
+  const c = {}; cur.colors.forEach((ci, id) => { if (ci !== WHITE) c[id] = ci; });
+  if (Object.keys(c).length) store.set("colors." + cur.page.id, { n: cur.start.length, W: cur.W, H: cur.H, c });
+  else store.del("colors." + cur.page.id);
+}
+function updateUndo() { $("#undoBtn").disabled = !undo.length; }
+
+// Find the fill area at canvas point (x, y), or the nearest one within reach of a fingertip.
+function areaAt(x, y, reach) {
+  const { W, H, label } = cur;
+  x = Math.round(x); y = Math.round(y);
+  if (x >= 0 && y >= 0 && x < W && y < H && label[y * W + x] >= 0) return label[y * W + x];
+  for (let r = 1; r <= reach; r++) {
+    let best = -1, bd = Infinity;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const l = label[yy * W + xx];
+      if (l >= 0 && dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; best = l; }
+    }
+    if (best >= 0) return best;
+  }
+  return -1;
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (!cur) return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect(), k = cur.W / rect.width;
+  const id = areaAt((e.clientX - rect.left) * k, (e.clientY - rect.top) * k, Math.round(22 * k));
+  if (id < 0 || cur.colors[id] === color) return;
+  undo.push([[id, cur.colors[id]]]);
+  paint(id, color); save(); updateUndo();
+});
+$("#undoBtn").addEventListener("click", () => {
+  const step = undo.pop(); if (!step || !cur) return;
+  for (const [id, ci] of step) paint(id, ci);
+  save(); updateUndo();
+});
+holdable($("#restartBtn"), {
+  onHold: () => {
+    if (!cur) return;
+    const step = [];
+    cur.colors.forEach((ci, id) => { if (ci !== WHITE) { step.push([id, ci]); paint(id, WHITE, false); } });
+    if (!step.length) return;
+    ctx.putImageData(cur.out, 0, 0);
+    undo.push(step); save(); updateUndo();
+  },
+});
+
+function fit() {
+  if (!cur) return;
+  const st = $("#stage"), k = Math.min(st.clientWidth / cur.W, st.clientHeight / cur.H);
+  canvas.style.width = Math.floor(cur.W * k) + "px";
+  canvas.style.height = Math.floor(cur.H * k) + "px";
+}
+addEventListener("resize", fit);
+
+const findPage = (id) => PAGES.find(p => p.id === id) || myPages.find(p => p.id === id);
+async function openPage(id) {
+  const page = findPage(id); if (!page) return;
+  const token = ++openToken;
+  cur = null; undo = []; updateUndo();
+  $("#home").hidden = true; $("#paint").hidden = false;
+  canvas.style.visibility = "hidden"; $("#loading").hidden = false;
+  history.pushState({ page: id }, "");
+  let img;
+  try { img = await loadImg(page.url); } catch (e) { closePage(); return; }
+  await new Promise(r => setTimeout(r, 30)); // let the screen switch show before the work below
+  if (token !== openToken) return;
+  const c = analyse(img); c.page = page; cur = c;
+  const saved = store.get("colors." + id, null);
+  if (saved && saved.n === c.start.length && saved.W === c.W && saved.H === c.H)
+    for (const [k, ci] of Object.entries(saved.c)) if (+k < c.start.length && ci < PALETTE.length) paint(+k, ci, false);
+  ctx.putImageData(c.out, 0, 0);
+  $("#loading").hidden = true; canvas.style.visibility = "";
+  fit();
+}
+function closePage() {
+  openToken++; cur = null; undo = [];
+  $("#paint").hidden = true; $("#home").hidden = false;
+}
+$("#homeBtn").addEventListener("click", () => { if (history.state && history.state.page) history.back(); else closePage(); });
+addEventListener("popstate", () => { if (!$("#paint").hidden) closePage(); });
+
+renderPalette();
+renderShelves();
+loadMyPages().then(renderShelves);
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
