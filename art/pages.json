@@ -1,5 +1,5 @@
 {
-  "_about": "Coloring pages. Each svg is from openclipart.org (CC0 public domain); id is its openclipart number. Pages with src are the user's own line-art images (made with Gemini), in art/. dark = gray % below which a pixel counts as an outline (lower for drawings with big dark fills); chop = pixels to cut off the bottom of the render (text).",
+  "_about": "Coloring pages. Each svg is from openclipart.org (CC0 public domain); id is its openclipart number. Pages with src are the user's own line-art images (made with Gemini), in art/. dark = gray % below which a pixel counts as an outline (lower for drawings with big dark fills); chop = pixels to cut off the bottom of the render (text). join = groups of points in the finished page: the fill areas under each group (pockets of water or sand the lines close off) fill as one area.",
   "shelves": [
     {"key": "unicorns", "title": "Unicorns"},
     {"key": "sea", "title": "Mermaids"},
@@ -19,9 +19,9 @@
     {"id": "271511", "shelf": "unicorns", "name": "Prancing unicorn"},
     {"id": "312536", "shelf": "unicorns", "name": "Running unicorn"},
 
-    {"id": "mermaid-1", "shelf": "sea", "name": "Mermaid princess", "src": "Gemini Art/Gemini_Generated_Image_563ew5563ew5563e.jpeg"},
-    {"id": "mermaid-2", "shelf": "sea", "name": "Mermaid and dolphin", "src": "Gemini Art/Gemini_Generated_Image_dfv6vqdfv6vqdfv6.jpeg"},
-    {"id": "mermaid-3", "shelf": "sea", "name": "Mermaid on a rock", "src": "Gemini Art/Gemini_Generated_Image_kx2bswkx2bswkx2b.jpeg"},
+    {"id": "mermaid-1", "shelf": "sea", "join": [[[40, 40], [759, 639], [773, 699], [846, 732], [898, 720], [1009, 713], [661, 768], [288, 684], [1425, 687], [1509, 739], [1549, 760], [31, 658], [225, 475], [172, 349]], [[367, 751], [56, 793], [276, 808], [694, 842], [1085, 856], [816, 762]]], "name": "Mermaid princess", "src": "Gemini Art/Gemini_Generated_Image_563ew5563ew5563e.jpeg"},
+    {"id": "mermaid-2", "shelf": "sea", "join": [[[40, 40], [201, 586], [226, 533], [175, 694], [17, 602]], [[689, 821], [46, 786], [1103, 806], [1321, 794], [336, 860], [42, 828]]], "name": "Mermaid and dolphin", "src": "Gemini Art/Gemini_Generated_Image_dfv6vqdfv6vqdfv6.jpeg"},
+    {"id": "mermaid-3", "shelf": "sea", "join": [[[40, 40], [410, 677], [347, 688], [246, 663], [265, 649], [753, 574], [773, 638], [95, 749], [170, 769], [17, 568]], [[517, 740], [747, 855], [264, 775], [1286, 855], [23, 855], [230, 878]]], "name": "Mermaid on a rock", "src": "Gemini Art/Gemini_Generated_Image_kx2bswkx2bswkx2b.jpeg"},
 
     {"id": "288270", "shelf": "halloween", "name": "Little witch"},
     {"id": "187791", "shelf": "halloween", "name": "Jack-o'-lantern"},

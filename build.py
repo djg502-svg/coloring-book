@@ -16,7 +16,8 @@ SITE.mkdir(exist_ok=True)
 
 art = json.loads((ROOT / "art" / "pages.json").read_text())
 pages = [{"id": p["id"], "shelf": p["shelf"], "name": p["name"],
-          "url": f"pages/{p['id']}.png", "thumb": f"thumbs/{p['id']}.png"} for p in art["pages"]]
+          "url": f"pages/{p['id']}.png", "thumb": f"thumbs/{p['id']}.png",
+          **{k: p[k] for k in ("gap", "join") if k in p}} for p in art["pages"]]
 for p in pages:
     for k in ("url", "thumb"):
         if not (SITE / p[k]).exists():

@@ -354,7 +354,7 @@ $("#palette").addEventListener("pointerdown", (e) => {
   document.querySelectorAll(".swatch").forEach(s => s.setAttribute("aria-pressed", String(+s.dataset.i === color)));
 });
 
-function analyse(img) {
+function analyse(img, gap, join) {
   const W = img.naturalWidth, H = img.naturalHeight, N = W * H;
   canvas.width = W; canvas.height = H;
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
@@ -370,7 +370,7 @@ function analyse(img) {
   // Drawings often have small gaps where two lines almost meet, and one tap would leak through
   // into the next part. So the areas are found on a copy with fattened lines (gaps up to about
   // 2*R pixels closed), and then each area grows back out to the real lines.
-  const R = Math.max(2, Math.round(Math.max(W, H) / 280));
+  const R = gap != null ? gap : Math.max(2, Math.round(Math.max(W, H) / 280));
   const wall = thicken(line, W, H, R);
   const label = new Int32Array(N).fill(-1), queue = new Int32Array(N);
   const MIN = Math.max(60, Math.round(N / 20000)); // specks smaller than this aren't worth tapping
@@ -417,6 +417,22 @@ function analyse(img) {
           if (q >= 0 && label[q] === n) { label[q] = -3; stack[top++] = q; }
       }
     }
+  }
+  // Pockets of water (or sand) that the drawing's lines close off, between seaweed blades say, are
+  // listed per page as groups of points; each group fills as one area, so one tap fills them all.
+  if (join && join.length) {
+    const at = ([x, y]) => label[Math.min(H - 1, y) * W + Math.min(W - 1, x)];
+    const map = Int32Array.from({ length: n }, (_, i) => i);
+    const root = (i) => { while (map[i] !== i) i = map[i]; return i; };
+    for (const group of join) {
+      const to = at(group[0]);
+      if (to >= 0) for (const pt of group.slice(1)) { const l = at(pt); if (l >= 0) map[root(l)] = root(to); }
+    }
+    const re = new Int32Array(n).fill(-1); let m = 0;
+    for (let i = 0; i < n; i++) if (root(i) === i) re[i] = m++;
+    const to = Int32Array.from({ length: n }, (_, i) => re[root(i)]);
+    for (let p = 0; p < N; p++) { const l = label[p]; if (l >= 0) label[p] = to[l]; }
+    n = m;
   }
   // Group pixels by area (counting sort) so filling one area only touches its own pixels.
   const count = new Array(n).fill(0), box = Array.from({ length: n }, () => [W, H, 0, 0]);
@@ -531,7 +547,7 @@ async function openPage(id) {
   try { img = await loadImg(page.url); } catch (e) { closePage(); return; }
   await new Promise(r => setTimeout(r, 30)); // let the screen switch show before the work below
   if (token !== openToken) return;
-  const c = analyse(img); c.page = page; cur = c;
+  const c = analyse(img, page.gap, page.join); c.page = page; cur = c;
   const saved = store.get("colors." + id, null);
   if (saved && saved.n === c.start.length && saved.W === c.W && saved.H === c.H)
     for (const [k, ci] of Object.entries(saved.c)) if (+k < c.start.length && ci < PALETTE.length) paint(+k, ci, false);

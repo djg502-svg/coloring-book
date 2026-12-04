@@ -39,7 +39,9 @@ def make_from_image(page, dest):
     """A picture that is already black line art (e.g. the Gemini pages): just clean it up."""
     src = ROOT / "art" / page["src"]
     run("magick", src, "-resize", "1600x1600>", "-colorspace", "gray", "-threshold", f"{page.get('dark', 55)}%",
-        "-bordercolor", "white", "-border", 30, "-type", "bilevel", "-strip", dest)
+        # A thin frame closes off shapes the picture's edge cuts through (coral at the bottom, say).
+        "-bordercolor", "black", "-border", 4,
+        "-type", "bilevel", "-strip", dest)
 
 
 def make_from_svg(page, dest):
