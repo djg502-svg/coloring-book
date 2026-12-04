@@ -1,8 +1,8 @@
 {
-  "_about": "Coloring pages. Each svg is from openclipart.org (CC0 public domain); id is its openclipart number. dark = gray % below which a pixel counts as an outline (lower for drawings with big dark fills); chop = pixels to cut off the bottom of the render (text).",
+  "_about": "Coloring pages. Each svg is from openclipart.org (CC0 public domain); id is its openclipart number. Pages with src are the user's own line-art images (made with Gemini), in art/. dark = gray % below which a pixel counts as an outline (lower for drawings with big dark fills); chop = pixels to cut off the bottom of the render (text).",
   "shelves": [
     {"key": "unicorns", "title": "Unicorns"},
-    {"key": "sea", "title": "Mermaids & sea"},
+    {"key": "sea", "title": "Mermaids"},
     {"key": "halloween", "title": "Halloween"}
   ],
   "pages": [
@@ -19,20 +19,9 @@
     {"id": "271511", "shelf": "unicorns", "name": "Prancing unicorn"},
     {"id": "312536", "shelf": "unicorns", "name": "Running unicorn"},
 
-    {"id": "314003", "shelf": "sea", "name": "Mermaid and dolphins"},
-    {"id": "312542", "shelf": "sea", "name": "Big-eyed mermaid"},
-    {"id": "253291", "shelf": "sea", "name": "Mermaid with a shell"},
-    {"id": "335176", "shelf": "sea", "name": "Mermaid on a rock", "dark": 25},
-    {"id": "172847", "shelf": "sea", "name": "Mermaid", "dark": 12},
-    {"id": "348494", "shelf": "sea", "name": "Mermaid waving"},
-    {"id": "263077", "shelf": "sea", "name": "Clownfish", "dark": 25},
-    {"id": "263093", "shelf": "sea", "name": "Puffer fish", "dark": 25},
-    {"id": "137083", "shelf": "sea", "name": "Seahorse", "dark": 25},
-    {"id": "260885", "shelf": "sea", "name": "Sleepy fish", "dark": 25},
-    {"id": "277787", "shelf": "sea", "name": "Round fish", "dark": 25},
-    {"id": "256579", "shelf": "sea", "name": "Silly fish", "dark": 25},
-    {"id": "263088", "shelf": "sea", "name": "Striped fish", "dark": 25},
-    {"id": "67015", "shelf": "sea", "name": "Sand castle", "dark": 25},
+    {"id": "mermaid-1", "shelf": "sea", "name": "Mermaid princess", "src": "Gemini Art/Gemini_Generated_Image_563ew5563ew5563e.jpeg"},
+    {"id": "mermaid-2", "shelf": "sea", "name": "Mermaid and dolphin", "src": "Gemini Art/Gemini_Generated_Image_dfv6vqdfv6vqdfv6.jpeg"},
+    {"id": "mermaid-3", "shelf": "sea", "name": "Mermaid on a rock", "src": "Gemini Art/Gemini_Generated_Image_kx2bswkx2bswkx2b.jpeg"},
 
     {"id": "288270", "shelf": "halloween", "name": "Little witch"},
     {"id": "187791", "shelf": "halloween", "name": "Jack-o'-lantern"},

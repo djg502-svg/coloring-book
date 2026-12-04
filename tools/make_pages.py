@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the clip art in art/svg/ into black-and-white coloring pages in docs/pages/.
+"""Turn the clip art in art/svg/ (and line-art images named by "src") into black-and-white coloring pages in docs/pages/.
 
 Each drawing is rendered, then every dark pixel (and every border between two
 differently colored areas) becomes an outline; all fills become white. Lines are
@@ -26,8 +26,24 @@ def run(*args):
 
 
 def make(page):
-    src = ROOT / "art" / "svg" / f"{page['id']}.svg"
     dest = OUT / f"{page['id']}.png"
+    if page.get("src"):
+        make_from_image(page, dest)
+    else:
+        make_from_svg(page, dest)
+    # Small copy for the home screen cards.
+    run("magick", dest, "-resize", "420x420", "-strip", THUMBS / f"{page['id']}.png")
+
+
+def make_from_image(page, dest):
+    """A picture that is already black line art (e.g. the Gemini pages): just clean it up."""
+    src = ROOT / "art" / page["src"]
+    run("magick", src, "-resize", "1600x1600>", "-colorspace", "gray", "-threshold", f"{page.get('dark', 55)}%",
+        "-bordercolor", "white", "-border", 30, "-type", "bilevel", "-strip", dest)
+
+
+def make_from_svg(page, dest):
+    src = ROOT / "art" / "svg" / f"{page['id']}.svg"
     dark = page.get("dark", 40)
     with tempfile.TemporaryDirectory() as tmp:
         t = pathlib.Path(tmp)
@@ -42,8 +58,6 @@ def make(page):
             "-colorspace", "gray", "-threshold", "8%", t / "edge.png")
         run("magick", t / "dark.png", t / "edge.png", "-compose", "lighten", "-composite",
             "-morphology", "Dilate", "Disk:1.5", "-negate", "-type", "bilevel", "-strip", dest)
-    # Small copy for the home screen cards.
-    run("magick", dest, "-resize", "420x420", "-strip", THUMBS / f"{page['id']}.png")
 
 
 pages = json.loads((ROOT / "art" / "pages.json").read_text())["pages"]
